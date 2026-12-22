@@ -6,7 +6,7 @@ Live public transport for Lviv, in Flutter. Data comes from `https://api.lad.lvi
 flutter pub get
 flutter test
 flutter run
-flutter build apk --release --target-platform android-arm,android-arm64
+make apk
 ```
 
 APKs land in `build/app/outputs/flutter-apk/`. Android builds need JDK 21 and `ANDROID_HOME`.
