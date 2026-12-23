@@ -9,7 +9,7 @@ flutter run
 make apk
 ```
 
-APKs land in `build/app/outputs/flutter-apk/`. Android builds need JDK 21 and `ANDROID_HOME`.
+The APK lands in `build/app/outputs/flutter-apk/lad-<version>.apk`, with the version from `pubspec.yaml`. Android builds need JDK 21 and `ANDROID_HOME`.
 
 ## Layout
 
