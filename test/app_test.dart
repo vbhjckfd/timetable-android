@@ -66,6 +66,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Finder icon(String name) => find.byWidgetPredicate((w) => w is AppIcon && w.name == name);
+
   Future<void> close(WidgetTester tester) => tester.pumpWidget(const SizedBox());
 
   testWidgets('nearby lists stops by distance with grouped arrivals, then opens a stop', (tester) async {
@@ -75,7 +77,7 @@ void main() {
     expect(find.text('Пасічна'), findsWidgets);
     expect(find.textContaining('потім'), findsWidgets);
 
-    await tap(tester, find.byIcon(Icons.chevron_right).first);
+    await tap(tester, icon('chevron_right').first);
     expect(find.text('Всі'), findsOneWidget);
     expect(find.text('Переглянути маршрут'), findsWidgets);
     expect(events, [
@@ -91,7 +93,7 @@ void main() {
   testWidgets('a stop filter keeps one route and tapping it again shows all', (tester) async {
     await open(tester);
     await tap(tester, find.text('Поблизу'));
-    await tap(tester, find.byIcon(Icons.chevron_right).first);
+    await tap(tester, icon('chevron_right').first);
     expect(find.text('Галицьке перехрестя'), findsOneWidget);
     await tap(tester, find.byWidgetPredicate((w) => w is RouteTile && w.label == '2'));
     expect(find.text('Галицьке перехрестя'), findsNothing);
@@ -111,7 +113,7 @@ void main() {
     await tap(tester, find.text('Головна пошта'));
 
     expect(asked.lastWhere((u) => u.path == '/trip').queryParameters['to_stop_id'], '52');
-    expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
+    expect(icon('edit'), findsOneWidget);
     expect(find.text('Київська'), findsOneWidget);
     expect(store.recent.first, 52);
 
@@ -130,7 +132,7 @@ void main() {
     await tap(tester, find.text('Куди їхати?'));
     await tap(tester, find.text('Зупинки поблизу вас'));
     await tester.enterText(find.byType(TextField), 'пло');
-    await tap(tester, find.byIcon(Icons.close));
+    await tap(tester, icon('close'));
     expect(find.text('Зупинки поблизу вас'), findsOneWidget);
     expect(find.text('Оберіть зупинку'), findsOneWidget);
     await close(tester);
@@ -206,7 +208,7 @@ void main() {
   testWidgets('screens under the top one stop polling', (tester) async {
     await open(tester);
     await tap(tester, find.text('Поблизу'));
-    await tap(tester, find.byIcon(Icons.chevron_right).first);
+    await tap(tester, icon('chevron_right').first);
     asked.clear();
     await tester.pump(const Duration(seconds: 31));
     await tester.pumpAndSettle();

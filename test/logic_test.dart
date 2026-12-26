@@ -132,4 +132,23 @@ void main() {
     );
     expect([for (final r in rows) (r.stop.name, r.onlyDirection)], [('Вокзал', null), ('Приміський', null)]);
   });
+
+  test('map signs keep the designed size close up and shrink as the map zooms out', () {
+    expect(mapScale(19), 1);
+    expect(mapScale(17), 1);
+    expect(8 * mapScale(15), 5); // Line widths in the design.
+    expect(16 * mapScale(10), 7);
+  });
+
+  test('numbers on vehicle pins never drop below 7, at the cost of the icon', () {
+    expect(vehicleTag(22, 2).font, closeTo(11, .3));
+    expect(vehicleTag(22, 2).icon, isNotNull);
+    expect(vehicleTag(14, 2).icon, isNotNull);
+    expect(vehicleTag(14, 3).icon, isNull);
+    for (var size = 14.0; size <= 22; size++) {
+      for (final digits in [1, 2, 3]) {
+        expect(vehicleTag(size, digits).font, greaterThanOrEqualTo(7));
+      }
+    }
+  });
 }

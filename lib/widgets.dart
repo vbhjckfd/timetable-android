@@ -12,71 +12,108 @@ const amber = Color(0xFFFFBB00);
 const dark = Color(0xFF333333);
 const fieldGrey = Color(0xFFF5F5F5);
 const buttonGrey = Color(0xFFEEEEEE);
-const _shadow = [BoxShadow(color: Color(0x33000000), blurRadius: 6, offset: Offset(0, 2))];
+const filterGrey = Color(0xFFF0F0F0);
+const labelGrey = Color(0xFF555555);
+const _shadow = [BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 4))];
 
-const text14 = TextStyle(fontSize: 14, height: 1.2);
-const text16 = TextStyle(fontSize: 16, height: 1.25);
-const text18 = TextStyle(fontSize: 18, height: 1.25);
+const text12 = TextStyle(fontSize: 12, height: 1.28, letterSpacing: 0);
+const text14 = TextStyle(fontSize: 14, height: 1.28, letterSpacing: 0);
+const text16 = TextStyle(fontSize: 16, height: 1.28, letterSpacing: 0);
+const text18 = TextStyle(fontSize: 18, height: 1.28, letterSpacing: 0);
+const text24 = TextStyle(fontSize: 24, height: 1.28, letterSpacing: 0);
+const light = FontWeight.w300;
 const medium = FontWeight.w500;
+const bold = FontWeight.w700;
+
+/// Line height at which Road UA centres capitals and digits in their box.
+const centred = 1.63;
+
+/// An icon exported from the design, at its designed size unless [width] is given.
+class AppIcon extends StatelessWidget {
+  const AppIcon(this.name, {this.width, this.color, this.label, super.key});
+  final String name;
+  final double? width;
+  final Color? color;
+  final String? label;
+  @override
+  Widget build(BuildContext context) => SvgPicture.asset('assets/icons/$name.svg',
+      width: width,
+      colorFilter: color == null ? null : ColorFilter.mode(color!, BlendMode.srcIn),
+      semanticsLabel: label,
+      excludeFromSemantics: label == null);
+}
 
 class StopBadge extends StatelessWidget {
-  const StopBadge(this.code, {this.large = false, super.key});
+  const StopBadge(this.code, {this.large = false, this.fontSize = 14, this.scale = 1, super.key});
   final int code;
   final bool large;
+  final double fontSize;
+
+  /// Below 1 on a zoomed-out map.
+  final double scale;
 
   @override
   Widget build(BuildContext context) => Container(
-        constraints: BoxConstraints(minWidth: large ? 50 : 45, minHeight: large ? 30 : 24),
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        decoration: BoxDecoration(color: amber, borderRadius: BorderRadius.circular(8)),
+        constraints: BoxConstraints(minWidth: (large ? 50 : 45) * scale, minHeight: (large ? 30 : 24) * scale),
+        padding: EdgeInsets.symmetric(horizontal: 6 * scale),
+        decoration: BoxDecoration(color: amber, borderRadius: BorderRadius.circular(8 * scale)),
         child: Center(
           widthFactor: 1,
           heightFactor: 1,
           child: Text('$code',
-              textScaler: TextScaler.noScaling, style: TextStyle(fontSize: large ? 18 : 14, fontWeight: medium, height: 1.2)),
+              textScaler: TextScaler.noScaling,
+              style: TextStyle(fontSize: max(minMapText, (large ? 18 : fontSize) * scale), letterSpacing: 0, fontWeight: medium, height: fontSize > 14 ? 1.5 : centred)),
         ),
       );
 }
 
 class HereDot extends StatelessWidget {
-  const HereDot({this.size = 24, super.key});
+  const HereDot({this.size = 24, this.border = 2, this.color = const Color(0xFF4286F5), super.key});
   final double size;
+  final double border;
+  final Color color;
   @override
   Widget build(BuildContext context) => Container(
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: const Color(0xFF4286F5),
+          color: color,
           shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 2),
-          boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 2)],
+          border: Border.all(color: Colors.white, width: border),
+          boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 4)],
         ),
       );
 }
 
 class VehicleIcon extends StatelessWidget {
-  const VehicleIcon(this.type, {required this.height, this.color = Colors.black, super.key});
+  const VehicleIcon(this.type, {required this.width, this.color = Colors.black, super.key});
   final VehicleType type;
-  final double height;
+
+  /// The design draws all three vehicles equally wide; their heights differ.
+  final double width;
   final Color color;
   @override
-  Widget build(BuildContext context) => SvgPicture.asset('assets/icons/${type.name}.svg',
-      height: height, colorFilter: ColorFilter.mode(color, BlendMode.srcIn), excludeFromSemantics: true);
+  Widget build(BuildContext context) => AppIcon(type.name, width: width, color: color);
 }
 
-/// Tiny icon plus number, as printed inside a vehicle pin.
+/// Icon plus number inside a vehicle pin whose round part is [size] wide. On small pins the icon
+/// goes first, so the number never drops below [minMapText].
 class VehicleTag extends StatelessWidget {
-  const VehicleTag({required this.line, required this.height, super.key});
+  const VehicleTag({required this.line, required this.size, super.key});
   final Line line;
-  final double height;
+  final double size;
   @override
-  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-        VehicleIcon(line.type, height: height, color: line.textColor),
-        const SizedBox(width: 1),
-        Text(routeNumber(line.name),
-            textScaler: TextScaler.noScaling,
-            style: TextStyle(fontSize: height * .95, height: 1, fontWeight: FontWeight.w600, color: line.textColor)),
-      ]);
+  Widget build(BuildContext context) {
+    final number = routeNumber(line.name);
+    final tag = vehicleTag(size, number.length);
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      if (tag.icon case final width?) ...[VehicleIcon(line.type, width: width, color: line.textColor), SizedBox(width: width * .2)],
+      Text(number,
+          textScaler: TextScaler.noScaling,
+          softWrap: false,
+          style: TextStyle(fontSize: tag.font, letterSpacing: 0, height: 1.5, fontWeight: medium, color: line.textColor)),
+    ]);
+  }
 }
 
 /// Trams are diamonds, trolleybuses squares, buses circles: the shapes on Lviv's own signs.
@@ -88,7 +125,7 @@ class RouteGlyph extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tram = line.type == VehicleType.tram;
-    final side = tram ? size / sqrt2 * 1.06 : size * (line.type == VehicleType.bus ? 1 : .9);
+    final side = tram ? size / sqrt2 * 1.1 : size * (line.type == VehicleType.bus ? 1 : .886);
     return Semantics(
       label: '${line.type.label} ${routeNumber(line.name)}',
       excludeSemantics: true,
@@ -102,7 +139,7 @@ class RouteGlyph extends StatelessWidget {
               height: side,
               decoration: BoxDecoration(
                 color: line.color,
-                borderRadius: BorderRadius.circular(line.type == VehicleType.bus ? side / 2 : size * .12),
+                borderRadius: BorderRadius.circular(line.type == VehicleType.bus ? side / 2 : size * .13),
               ),
             ),
           ),
@@ -110,9 +147,13 @@ class RouteGlyph extends StatelessWidget {
             width: size * .72,
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(routeNumber(line.name),
-                  textScaler: TextScaler.noScaling,
-                  style: TextStyle(fontSize: size * .58, height: 1.1, fontWeight: FontWeight.w600, color: line.textColor)),
+              child: Padding(
+                // Road UA sits high in its line; this centres the digits.
+                padding: EdgeInsets.only(top: size * .19),
+                child: Text(routeNumber(line.name),
+                    textScaler: TextScaler.noScaling,
+                    style: TextStyle(fontSize: size * .717, letterSpacing: 0, height: 1, fontWeight: bold, color: line.textColor)),
+              ),
             ),
           ),
         ]),
@@ -179,7 +220,7 @@ class RouteTile extends StatelessWidget {
                   decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(15)),
                   child: Text(label,
                       textScaler: TextScaler.noScaling,
-                      style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: textColor)),
+                      style: TextStyle(fontSize: label == 'Всі' ? 24 : 32, letterSpacing: 0, height: centred, fontWeight: bold, color: textColor)),
                 ),
               ]),
             ),
@@ -194,10 +235,11 @@ class _HazardPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.drawColor(const Color(0xFFFFEE00), BlendMode.src);
     final black = Paint()..color = Colors.black;
-    for (var x = -size.height; x < size.width + size.height; x += 14) {
+    // 9 wide every 16.5, leaning 3:4.
+    final lean = size.height * .75;
+    for (var x = -lean - 4; x < size.width; x += 16.5) {
       canvas.drawPath(
-          Path()..addPolygon([Offset(x, size.height), Offset(x + 7, size.height), Offset(x + 7 + size.height, 0), Offset(x + size.height, 0)], true),
-          black);
+          Path()..addPolygon([Offset(x, size.height), Offset(x + 9, size.height), Offset(x + 9 + lean, 0), Offset(x + lean, 0)], true), black);
     }
   }
 
@@ -207,10 +249,12 @@ class _HazardPainter extends CustomPainter {
 
 class CircleButton extends StatelessWidget {
   const CircleButton(this.icon, {required this.label, required this.onTap, this.color = buttonGrey, this.raised = false, super.key});
-  final IconData icon;
+  final String icon;
   final String label;
   final VoidCallback? onTap;
   final Color color;
+
+  /// The slightly larger white button that floats over the map.
   final bool raised;
 
   @override
@@ -224,7 +268,7 @@ class CircleButton extends StatelessWidget {
             color: color,
             shape: const CircleBorder(),
             clipBehavior: Clip.antiAlias,
-            child: InkWell(onTap: tracked(context, label, onTap), child: SizedBox.square(dimension: 48, child: Icon(icon, size: 24, color: Colors.black))),
+            child: InkWell(onTap: tracked(context, label, onTap), child: SizedBox.square(dimension: raised ? 50 : 48, child: Center(child: AppIcon(icon)))),
           ),
         ),
       );
@@ -239,7 +283,7 @@ class BackCircle extends StatelessWidget {
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.only(left: 16, top: 12),
-            child: CircleButton(Icons.arrow_back_ios_new_rounded, label: 'Назад', onTap: App.of(context).nav.back),
+            child: CircleButton('chevron_left', label: 'Назад', onTap: App.of(context).nav.back),
           ),
         ),
       );
@@ -282,12 +326,12 @@ class StopField extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(label, style: text14.copyWith(color: const Color(0xFF666666))),
+                    Text(label, style: text14.copyWith(color: labelGrey)),
                     input ??
                         Text(value ?? placeholder ?? '',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: text18.copyWith(fontWeight: value == null ? null : medium, color: value == null ? const Color(0xFF666666) : null)),
+                            style: text18.copyWith(fontWeight: medium, color: value == null ? labelGrey : null)),
                   ],
                 ),
               ),
@@ -300,10 +344,11 @@ class StopField extends StatelessWidget {
 }
 
 class SearchInput extends StatelessWidget {
-  const SearchInput({required this.controller, required this.onChanged, this.hint, this.focus, super.key});
+  const SearchInput({required this.controller, required this.onChanged, this.hint, this.hintColor = labelGrey, this.focus, super.key});
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
   final String? hint;
+  final Color hintColor;
   final FocusNode? focus;
 
   @override
@@ -314,7 +359,7 @@ class SearchInput extends StatelessWidget {
         textInputAction: TextInputAction.search,
         style: text18.copyWith(fontWeight: medium),
         cursorColor: Colors.black,
-        decoration: InputDecoration.collapsed(hintText: hint, hintStyle: text18),
+        decoration: InputDecoration.collapsed(hintText: hint, hintStyle: text18.copyWith(fontWeight: medium, color: hintColor)),
       );
 }
 
@@ -354,25 +399,13 @@ class ViewRouteButton extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const RingIcon(Icons.chevron_right),
-              const SizedBox(width: 6),
-              Flexible(child: Text(label, style: text16.copyWith(fontWeight: medium))),
+              const AppIcon('ring_chevron'),
+              const SizedBox(width: 7),
+              Flexible(child: Text(label, style: text16.copyWith(fontWeight: bold))),
               const SizedBox(width: 8),
             ]),
           ),
         ),
-      );
-}
-
-class RingIcon extends StatelessWidget {
-  const RingIcon(this.icon, {super.key});
-  final IconData icon;
-  @override
-  Widget build(BuildContext context) => Container(
-        width: 26,
-        height: 26,
-        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(width: 1.8)),
-        child: Icon(icon, size: 20, color: Colors.black),
       );
 }
 
@@ -388,21 +421,20 @@ class ArrivalRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           leading,
           const SizedBox(width: 16),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              // One line is centred on the 44-high route sign; more lines start at its top.
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(
-                  child: Padding(padding: const EdgeInsets.only(top: 10), child: Text(title, style: text18)),
-                ),
+                Expanded(child: _besideSign(Alignment.centerLeft, Text(title, style: text18))),
                 const SizedBox(width: 8),
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Text(time, style: const TextStyle(fontSize: 20, fontWeight: medium)),
+                _besideSign(
+                  Alignment.centerRight,
+                  Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    Text(time, style: const TextStyle(fontSize: 20, letterSpacing: 0, height: 1.28, fontWeight: medium)),
                     if (later != null) Text(later!, style: text14),
                   ]),
                 ),
@@ -415,6 +447,11 @@ class ArrivalRow extends StatelessWidget {
       );
 }
 
+Widget _besideSign(Alignment alignment, Widget child) => ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: Align(alignment: alignment, widthFactor: 1, heightFactor: 1, child: child),
+    );
+
 /// «Коновальця ↓ / Пасічна», or a dash when both directions are shown.
 class RouteEnds extends StatelessWidget {
   const RouteEnds(this.from, this.to, {this.directed = true, super.key});
@@ -425,15 +462,18 @@ class RouteEnds extends StatelessWidget {
   Widget build(BuildContext context) => Text.rich(
         TextSpan(children: [
           TextSpan(text: '$from '),
+          // Road UA's own arrow is far heavier than the designed one.
           if (directed)
-            const WidgetSpan(alignment: PlaceholderAlignment.middle, child: Icon(Icons.arrow_downward, size: 18, color: Colors.black))
+            const WidgetSpan(alignment: PlaceholderAlignment.middle, child: AppIcon('one_way_down', width: 13, color: Colors.black))
           else
             const TextSpan(text: '–'),
           TextSpan(text: '\n$to'),
         ]),
-        style: const TextStyle(fontSize: 20, height: 1.3),
+        style: const TextStyle(fontSize: 20, letterSpacing: 0, height: 1.3),
       );
 }
+
+const _plate = Color(0xFF3B4246);
 
 typedef LinePin = ({double slot, LiveVehicle vehicle, bool up, String label});
 
@@ -472,8 +512,8 @@ class StopLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rowHeight = max(48.0, MediaQuery.textScalerOf(context).scale(16) * 1.25 + 12);
-    final axis = labels ? 84.0 : 36.0;
+    final rowHeight = max(48.0, MediaQuery.textScalerOf(context).scale(16) * 1.28 + 12);
+    final axis = labels ? 77.0 : 36.0;
     return SizedBox(
       height: rowHeight * rows.length,
       child: Stack(clipBehavior: Clip.none, children: [
@@ -484,7 +524,7 @@ class StopLine extends StatelessWidget {
             Positioned(
               top: (p.slot + .5) * rowHeight - 24,
               left: 0,
-              width: axis + 24,
+              width: axis + (labels ? 16 : 24),
               height: 48,
               child: Semantics(
                 button: true,
@@ -496,12 +536,14 @@ class StopLine extends StatelessWidget {
                   child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
                     if (labels)
                       Expanded(
-                        child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                          VehicleIcon(line.type, height: 18, color: dark),
-                          Text(p.label.split(' ').last, maxLines: 1, textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 12, color: dark)),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                          SizedBox(height: 26, child: Align(alignment: Alignment.bottomRight, widthFactor: 1, child: VehicleIcon(line.type, width: 12, color: _plate))),
+                          Text(p.label.split(' ').last,
+                              maxLines: 1, softWrap: false, overflow: TextOverflow.visible, textScaler: TextScaler.noScaling, style: text12.copyWith(color: _plate)),
                         ]),
                       ),
-                    SizedBox(width: 48, child: Center(child: VehiclePin(line: line, bearing: p.up ? 0 : 180))),
+                    // Pin centred on the line, its label ending 16 before it.
+                    SizedBox(width: labels ? 32 : 48, child: Center(child: VehiclePin(line: line, bearing: p.up ? 0 : 180))),
                   ]),
                 ),
               ),
@@ -530,7 +572,7 @@ class StopLine extends StatelessWidget {
         bottom: 0,
         child: Center(
           child: marked
-              ? StopBadge(stop.code)
+              ? StopBadge(stop.code, fontSize: 16)
               : Container(
                   width: end ? 24 : 7,
                   height: end ? 24 : 7,
@@ -541,19 +583,18 @@ class StopLine extends StatelessWidget {
       ),
       if (row.onlyDirection != null)
         Positioned(
-          left: axis + 5,
+          left: axis + 7,
           top: 0,
           bottom: 0,
-          child: Icon(row.onlyDirection == 0 ? Icons.arrow_downward : Icons.arrow_upward,
-              size: 16, color: line.color, semanticLabel: 'Лише в один бік'),
+          child: Center(child: AppIcon(row.onlyDirection == 0 ? 'one_way_down' : 'one_way_up', color: line.color, label: 'Лише в один бік')),
         ),
       Positioned.fill(
         left: axis + 32,
-        right: 16,
+        right: 24,
         child: Row(children: [
           Expanded(
               child: Text(stop.name,
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: text16.copyWith(fontWeight: marked ? FontWeight.w600 : null))),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: text16.copyWith(fontWeight: marked ? bold : null))),
           if (at != null && now != null) Text(minutesLabel(at, now!), style: text16),
         ]),
       ),
@@ -633,7 +674,7 @@ class MapSheetState extends State<MapSheet> {
               child: Offstage(
                 offstage: _size > .8,
                 child: CircleButton(
-                  isPeek ? Icons.fullscreen_exit : Icons.fullscreen,
+                  isPeek ? 'fullscreen_exit' : 'fullscreen',
                   label: isPeek ? 'Зменшити карту' : 'Збільшити карту',
                   color: const Color(0xCCEEEEEE),
                   onTap: tracked(context, 'sheet_handle', () => isPeek ? toHalf() : toPeek()),
@@ -656,7 +697,7 @@ class MapSheetState extends State<MapSheet> {
                   color: Colors.white,
                   elevation: 4,
                   clipBehavior: Clip.antiAlias,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(full ? 0 : 32)),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(full ? 0 : 28)),
                   // Full screen keeps the strip with the back button clear of scrolled content.
                   child: Padding(
                     padding: EdgeInsets.only(top: full ? MediaQuery.paddingOf(context).top + 72 : 0),
@@ -686,10 +727,16 @@ class MapSheetState extends State<MapSheet> {
 }
 
 /// Top-right bookmark: pick a saved stop as the destination, or edit the list.
-class SavedMenu extends StatelessWidget {
+class SavedMenu extends StatefulWidget {
   const SavedMenu({required this.onPick, required this.onEdit, super.key});
   final ValueChanged<Stop> onPick;
   final VoidCallback onEdit;
+  @override
+  State<SavedMenu> createState() => _SavedMenuState();
+}
+
+class _SavedMenuState extends State<SavedMenu> {
+  var _open = false;
 
   @override
   Widget build(BuildContext context) {
@@ -698,7 +745,7 @@ class SavedMenu extends StatelessWidget {
       alignment: Alignment.topRight,
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.only(right: 16, top: 12),
+          padding: const EdgeInsets.only(right: 26, top: 12),
           child: FutureBuilder(
             future: app.api.stops(),
             builder: (context, all) => ListenableBuilder(
@@ -706,9 +753,13 @@ class SavedMenu extends StatelessWidget {
               builder: (context, _) {
                 final byCode = {for (final s in all.data ?? const <Stop>[]) s.code: s};
                 return PopupMenuButton<VoidCallback>(
-                  onSelected: (action) => action(),
+                  onSelected: (action) {
+                    setState(() => _open = false);
+                    action();
+                  },
+                  onCanceled: () => setState(() => _open = false),
                   tooltip: 'Збережені зупинки',
-                  onOpened: tracked(context, 'saved_menu', () {}),
+                  onOpened: tracked(context, 'saved_menu', () => setState(() => _open = true)),
                   offset: const Offset(0, 56),
                   color: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -717,7 +768,7 @@ class SavedMenu extends StatelessWidget {
                       if (byCode[code] case final stop?)
                         PopupMenuItem(
                           height: 56,
-                          value: tracked(context, 'saved_stop ${stop.code}', () => onPick(stop)),
+                          value: tracked(context, 'saved_stop ${stop.code}', () => widget.onPick(stop)),
                           child: Row(children: [
                             StopBadge(stop.code),
                             const SizedBox(width: 14),
@@ -726,16 +777,16 @@ class SavedMenu extends StatelessWidget {
                         ),
                     PopupMenuItem(
                       height: 56,
-                      value: tracked(context, 'edit_saved', onEdit),
+                      value: tracked(context, 'edit_saved', widget.onEdit),
                       child: Row(children: [
-                        const SizedBox(width: 45, child: Icon(Icons.edit_outlined, color: Colors.black)),
+                        const SizedBox(width: 45, child: Center(child: AppIcon('edit'))),
                         const SizedBox(width: 14),
                         Flexible(child: Text('Редагувати збережені', style: text16.copyWith(fontWeight: medium))),
                       ]),
                     ),
                   ],
-                  child: const IgnorePointer(
-                    child: CircleButton(Icons.bookmark_border, label: 'Збережені зупинки', color: Colors.white, raised: true, onTap: null),
+                  child: IgnorePointer(
+                    child: CircleButton(_open ? 'bookmark_filled' : 'bookmark', label: 'Збережені зупинки', color: Colors.white, raised: true, onTap: null),
                   ),
                 );
               },

@@ -1,7 +1,7 @@
 name: lad
 description: "Lviv public transport, live."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.1.1+2
 
 environment:
   sdk: ^3.14.0
@@ -30,3 +30,15 @@ flutter:
     - assets/map/fonts/NotoSansRegular/
     - assets/map/fonts/NotoSansMedium/
     - assets/map/fonts/NotoSansItalic/
+  fonts:
+    # © Andriy Konstantynov, CC BY-ND 4.0: ship the files unmodified.
+    - family: RoadUA
+      fonts:
+        - asset: assets/fonts/RoadUA-Light.otf
+          weight: 300
+        - asset: assets/fonts/RoadUA-Regular.otf
+          weight: 400
+        - asset: assets/fonts/RoadUA-Medium.otf
+          weight: 500
+        - asset: assets/fonts/RoadUA-Bold.otf
+          weight: 700

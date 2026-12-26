@@ -180,7 +180,7 @@ class _TripScreenState extends ScreenState<TripScreen> {
     return _sheet.currentState?.collapse() ?? false;
   }
 
-  double get _half => _ready ? MediaQuery.sizeOf(context).height * .56 : 230;
+  double get _half => _ready ? MediaQuery.sizeOf(context).height * .57 : 221 + MediaQuery.paddingOf(context).bottom;
 
   @override
   MapContent get map {
@@ -248,12 +248,13 @@ class _TripScreenState extends ScreenState<TripScreen> {
       ]);
 
   Widget _leading(_End? end) => switch (end) {
-        null => const Icon(Icons.search),
+        null => const AppIcon('find'),
         _End(stop: null) => const HereDot(),
         _End(:final stop?) => StopBadge(stop.code),
       };
 
   List<Widget> _fields() => [
+        const SizedBox(height: 7),
         for (final from in [true, false])
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
@@ -265,7 +266,7 @@ class _TripScreenState extends ScreenState<TripScreen> {
               onTap: () => _openSearch(from),
               // Swap sits on the last field until there is something to save there.
               trailing: from == _ready
-                  ? IconButton(tooltip: 'Поміняти Звідки / Куди', onPressed: _swap, icon: const Icon(Icons.swap_vert, color: Colors.black))
+                  ? IconButton(tooltip: 'Поміняти Звідки / Куди', onPressed: _swap, icon: const AppIcon('swap'))
                   : from
                       ? null
                       : _more(),
@@ -278,7 +279,7 @@ class _TripScreenState extends ScreenState<TripScreen> {
         onOpened: tracked(context, 'trip_menu', () {}),
         color: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        icon: const Icon(Icons.more_vert, color: Colors.black),
+        icon: const AppIcon('more'),
         itemBuilder: (_) => [
           if (_to?.stop case final stop?)
             PopupMenuItem(
@@ -286,16 +287,18 @@ class _TripScreenState extends ScreenState<TripScreen> {
                 app.track('toggle_saved', {'stop': stop.code});
                 setState(() => app.store.toggleSaved(stop.code));
               },
-              child: Row(spacing: 14, children: [
-                Icon(app.store.saved.contains(stop.code) ? Icons.bookmark : Icons.bookmark_border, color: Colors.black),
-                Text(app.store.saved.contains(stop.code) ? 'Прибрати зі збережених' : 'Зберегти', style: text16),
+              height: 56,
+              child: Row(spacing: 22, children: [
+                AppIcon(app.store.saved.contains(stop.code) ? 'bookmark_filled' : 'bookmark'),
+                Text(app.store.saved.contains(stop.code) ? 'Прибрати зі збережених' : 'Зберегти', style: text16.copyWith(fontWeight: medium)),
               ]),
             ),
           PopupMenuItem(
             onTap: _swap,
-            child: const Row(spacing: 14, children: [
-              Icon(Icons.swap_vert, color: Colors.black),
-              Text('Поміняти Звідки / Куди', style: text16),
+            height: 56,
+            child: Row(spacing: 22, children: [
+              const SizedBox(width: 30, child: Center(child: AppIcon('swap'))),
+              Text('Поміняти Звідки / Куди', style: text16.copyWith(fontWeight: medium)),
             ]),
           ),
         ],
@@ -303,10 +306,10 @@ class _TripScreenState extends ScreenState<TripScreen> {
 
   /// The two fields folded into the stops the planner settled on.
   Widget _summary(TripOption best) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Row(children: [
           Expanded(
-            child: Column(spacing: 5, children: [
+            child: Column(spacing: 4, children: [
               for (final s in [best.legs.first.board, best.legs.last.alight])
                 Row(children: [
                   StopBadge(s.code),
@@ -315,7 +318,7 @@ class _TripScreenState extends ScreenState<TripScreen> {
                 ]),
             ]),
           ),
-          CircleButton(Icons.edit_outlined, label: 'Змінити поїздку', onTap: () => setState(() => _editing = true)),
+          CircleButton('edit', label: 'Змінити поїздку', onTap: () => setState(() => _editing = true)),
         ]),
       );
 
@@ -333,7 +336,7 @@ class _TripScreenState extends ScreenState<TripScreen> {
               ? RouteGlyph(_line(o.legs.single))
               : Column(spacing: 2, children: [
                   for (final (i, l) in o.legs.indexed) ...[
-                    if (i > 0) const Icon(Icons.keyboard_arrow_down, size: 18, color: Colors.black),
+                    if (i > 0) const AppIcon('chevron_down', width: 18),
                     RouteGlyph(_line(l)),
                   ],
                 ]),
@@ -358,8 +361,10 @@ class _TripScreenState extends ScreenState<TripScreen> {
       if (o.legs.first.board.code != header.legs.first.board.code) 'Від зупинки ${o.legs.first.board.code} «${o.legs.first.board.name}»',
       if (o.legs.last.alight.code != header.legs.last.alight.code) 'До зупинки ${o.legs.last.alight.code} «${o.legs.last.alight.name}»',
     ];
-    return parts.isEmpty ? null : Text(parts.join('\n'), style: text14.copyWith(color: const Color(0xFF666666)));
+    return parts.isEmpty ? null : Text(parts.join('\n'), style: text14.copyWith(color: labelGrey));
   }
+
+  void _toggleSavedList() => setState(() => _savedOpen = !_savedOpen);
 
   Widget _search(BuildContext context, bool from) {
     final found = searchStops(_stops, _query.text).take(30).toList();
@@ -372,14 +377,14 @@ class _TripScreenState extends ScreenState<TripScreen> {
         child: Column(children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
-            child: Align(alignment: Alignment.centerRight, child: CircleButton(Icons.close, label: 'Закрити', onTap: app.nav.back)),
+            child: Align(alignment: Alignment.centerRight, child: CircleButton('close', label: 'Закрити', onTap: app.nav.back)),
           ),
           for (final f in [true, false])
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
               child: StopField(
                 label: f ? 'Звідки' : 'Куди',
-                leading: f == from ? const Icon(Icons.search) : _leading(f ? _from : _to),
+                leading: f == from ? const AppIcon('find') : _leading(f ? _from : _to),
                 value: switch (f ? _from : _to) { null => null, final e => e.stop?.name ?? _nearby },
                 placeholder: 'Оберіть зупинку',
                 onTap: f == from ? null : () => _openSearch(f),
@@ -397,12 +402,18 @@ class _TripScreenState extends ScreenState<TripScreen> {
                 for (final s in found) StopTile(s, onTap: () => _set(from, _End(s))),
               ] else ...[
                 if (saved.isNotEmpty) ...[
-                  StopField(
-                    label: '${saved.length}',
-                    leading: Icon(_savedOpen ? Icons.bookmark : Icons.bookmark_border),
-                    input: const Text('Збережені зупинки', style: text18),
-                    trailing: Icon(_savedOpen ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: Colors.black),
-                    onTap: () => setState(() => _savedOpen = !_savedOpen),
+                  InkWell(
+                    onTap: _toggleSavedList,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 56),
+                      child: Row(children: [
+                        SizedBox(width: 65, child: Center(child: AppIcon(_savedOpen ? 'bookmark_filled' : 'bookmark'))),
+                        Expanded(child: Text('Збережені зупинки', style: text16.copyWith(fontWeight: medium))),
+                        CircleButton(_savedOpen ? 'chevron_up' : 'chevron_down',
+                            label: _savedOpen ? 'Згорнути збережені' : 'Показати збережені', onTap: _toggleSavedList),
+                        const SizedBox(width: 8),
+                      ]),
+                    ),
                   ),
                   if (_savedOpen)
                     for (final s in saved) StopTile(s, onTap: () => _set(from, _End(s))),
@@ -450,7 +461,7 @@ class _TripScreenState extends ScreenState<TripScreen> {
             });
           },
           child: Padding(
-            padding: const EdgeInsets.all(4),
+            padding: const EdgeInsets.fromLTRB(4, 4, 1, 4),
             child: ClipRRect(
                 borderRadius: BorderRadius.circular(10), child: Image.asset('assets/icons/to_map.png', width: 46, height: 48, fit: BoxFit.cover)),
           ),

@@ -40,8 +40,8 @@ class _DisruptionsScreenState extends ScreenState<DisruptionsScreen> {
     return Material(
       color: Colors.white,
       child: Stack(children: [
-        ListView(padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 76, 16, 32), children: [
-          Text('Тимчасові зміни', style: text18.copyWith(fontSize: 24, fontWeight: medium)),
+        ListView(padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 80, 16, 32), children: [
+          Text('Тимчасові зміни', style: text24.copyWith(fontWeight: bold)),
           const SizedBox(height: 16),
           if (items == null) LoadingOr(failed: failed, onRetry: reload),
           if (items != null && items.isEmpty) const Text('Зараз усі маршрути їздять як зазвичай.', style: text16),
@@ -57,14 +57,14 @@ class _DisruptionsScreenState extends ScreenState<DisruptionsScreen> {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(color: fieldGrey, borderRadius: BorderRadius.circular(20)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(_titles[d.kind] ?? 'Зміни', style: text18.copyWith(fontWeight: medium)),
+          Text(_titles[d.kind] ?? 'Зміни', style: text18.copyWith(fontWeight: bold)),
           if (d.routes.isNotEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: _lines(d.routes)),
           Text(d.reason, style: text16),
           if (d.via.isNotEmpty) Text('Об’їзд: ${d.via.join(', ')}', style: text16),
           if (d.stops.isNotEmpty)
             Padding(padding: const EdgeInsets.only(top: 8), child: Wrap(spacing: 8, runSpacing: 8, children: [for (final s in d.stops) StopBadge(s)])),
           if (d.note != null) Text(d.note!, style: text16),
-          if (d.until != null) Text('Триватиме: ${d.until}', style: text14.copyWith(color: const Color(0xFF666666))),
+          if (d.until != null) Text('Триватиме: ${d.until}', style: text14.copyWith(color: labelGrey)),
           if (d.alternatives.isNotEmpty) ...[
             const SizedBox(height: 10),
             const Text('Натомість можна їхати:', style: text16),

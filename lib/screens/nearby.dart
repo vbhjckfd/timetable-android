@@ -108,20 +108,20 @@ class _StopCardState extends ScreenState<_StopCard> {
     return InkWell(
       onTap: tracked(context, 'nearby_stop ${widget.stop.code}', widget.onOpen),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 16, 14),
+        padding: const EdgeInsets.fromLTRB(12, 12, 16, 24),
         child: Column(children: [
           Row(children: [
             StopBadge(widget.stop.code),
             const SizedBox(width: 12),
-            Expanded(child: Text(widget.stop.name, style: text18.copyWith(fontWeight: medium))),
-            CircleButton(Icons.chevron_right, label: 'Відкрити зупинку ${widget.stop.name}', onTap: widget.onOpen),
+            Expanded(child: Text(widget.stop.name, style: text18.copyWith(fontWeight: bold))),
+            CircleButton('chevron_right', label: 'Відкрити зупинку ${widget.stop.name}', onTap: widget.onOpen),
           ]),
           if (groups == null) LoadingOr(failed: failed, onRetry: reload),
           if (groups != null && groups.isEmpty)
             const Padding(padding: EdgeInsets.only(top: 8), child: Text('Найближчим часом нічого не їде', style: text16)),
           for (final g in groups?.take(4) ?? const <ArrivalGroup>[])
             Padding(
-              padding: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.only(top: 20),
               child: Row(children: [
                 const SizedBox(width: 4),
                 RouteGlyph(g.first.line, size: 36),
@@ -129,8 +129,8 @@ class _StopCardState extends ScreenState<_StopCard> {
                 Expanded(child: Text(g.first.endStop, style: text16)),
                 const SizedBox(width: 8),
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Text(minutesLabel(g.first.at, now), style: text16.copyWith(fontWeight: medium)),
-                  if (laterLabel(g, now) case final later?) Text(later, style: text14.copyWith(fontSize: 13)),
+                  Text(minutesLabel(g.first.at, now), style: text16.copyWith(fontWeight: bold)),
+                  if (laterLabel(g, now) case final later?) Text(later, style: text12),
                 ]),
               ]),
             ),

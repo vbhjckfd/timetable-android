@@ -113,14 +113,14 @@ class _StopScreenState extends ScreenState<StopScreen> {
               child: Row(children: [
                 StopBadge(widget.stop.code, large: true),
                 const SizedBox(width: 8),
-                Expanded(child: Text(widget.stop.name, style: const TextStyle(fontSize: 24, fontWeight: medium))),
-                if (!full) CircleButton(Icons.keyboard_arrow_up, label: 'Показати всі прибуття', onTap: () => _sheet.currentState?.expand()),
+                Expanded(child: Text(widget.stop.name, style: text24.copyWith(fontWeight: bold))),
+                if (!full) CircleButton('chevron_up', label: 'Показати всі прибуття', onTap: () => _sheet.currentState?.expand()),
               ]),
             ),
             if (_lines.isNotEmpty)
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+                padding: const EdgeInsets.fromLTRB(16, 24, 16, 14),
                 child: Row(spacing: 12, children: [
                   RouteTile(
                       label: 'Всі', semantics: 'Всі маршрути', color: dark, selected: _filter == null, dimmed: _filter != null, onTap: () => _pick(null)),

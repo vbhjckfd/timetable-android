@@ -55,13 +55,13 @@ class _SavedScreenState extends ScreenState<SavedScreen> {
           child: Column(children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
-              child: Align(alignment: Alignment.centerRight, child: CircleButton(Icons.close, label: 'Закрити', onTap: app.nav.back)),
+              child: Align(alignment: Alignment.centerRight, child: CircleButton('close', label: 'Закрити', onTap: app.nav.back)),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: StopField(
                 label: 'Пошук',
-                leading: const Icon(Icons.search),
+                leading: const AppIcon('find'),
                 input: SearchInput(controller: _query, focus: _focus, hint: 'Назва або номер', onChanged: (_) => setState(() {})),
               ),
             ),
@@ -81,9 +81,10 @@ class _SavedScreenState extends ScreenState<SavedScreen> {
                           trailing: Semantics(
                             label: saved.contains(s.code) ? 'Збережено' : 'Не збережено',
                             child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Icon(saved.contains(s.code) ? Icons.bookmark : Icons.bookmark_border,
-                                  color: saved.contains(s.code) ? Colors.black : const Color(0xFF7D8A92)),
+                              padding: const EdgeInsets.all(13),
+                              child: saved.contains(s.code)
+                                  ? const AppIcon('bookmark_filled')
+                                  : const AppIcon('bookmark', color: Color(0xFF808A99)),
                             ),
                           ),
                         ),

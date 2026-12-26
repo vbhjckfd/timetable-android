@@ -64,8 +64,9 @@ class LadApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: dark, surface: Colors.white),
-          // The design's Road UI goes here once the font file is in assets/fonts.
-          textTheme: Typography.blackMountainView,
+          // The openly available parent of the design's Road UI, with the same letter widths.
+          fontFamily: 'RoadUA',
+          textTheme: Typography.blackMountainView.apply(fontFamily: 'RoadUA'),
         ),
         home: Shell(api: api, store: store, here: here, track: track, basemap: basemap, home: const HomeScreen()),
       );

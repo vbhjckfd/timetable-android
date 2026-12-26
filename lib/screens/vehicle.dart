@@ -98,8 +98,8 @@ class _VehicleScreenState extends ScreenState<VehicleScreen> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      VehicleIcon(widget.line.type, height: 28, color: dark),
-                      const SizedBox(width: 10),
+                      SizedBox(height: 32, child: Center(child: VehicleIcon(widget.line.type, width: 19.2, color: const Color(0xFF666666)))),
+                      const SizedBox(width: 13),
                       Expanded(
                         child: Text(
                             widget.vehicleId == null
@@ -108,7 +108,7 @@ class _VehicleScreenState extends ScreenState<VehicleScreen> {
                             style: text16.copyWith(color: const Color(0xFF666666))),
                       ),
                     ]),
-                    if (stops.isNotEmpty) RouteEnds(stops.first.name, stops.last.name),
+                    if (stops.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: RouteEnds(stops.first.name, stops.last.name)),
                   ]),
                 ),
               ]),
@@ -128,9 +128,10 @@ class _VehicleScreenState extends ScreenState<VehicleScreen> {
     final start = (board >= 0 ? board : next).clamp(0, last);
     final first = _earlier ? 0 : start;
     return [
+      const SizedBox(height: 14),
       if (start > 0)
         Padding(
-          padding: const EdgeInsets.only(left: 54),
+          padding: const EdgeInsets.only(left: 67),
           child: Align(
             alignment: Alignment.centerLeft,
             child: InkWell(
@@ -138,9 +139,9 @@ class _VehicleScreenState extends ScreenState<VehicleScreen> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 48),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  RingIcon(_earlier ? Icons.remove : Icons.add),
-                  const SizedBox(width: 14),
-                  Flexible(child: Text(_earlier ? 'Сховати проїхані' : 'Показати попередні', style: text16.copyWith(fontWeight: medium))),
+                  AppIcon(_earlier ? 'ring_minus' : 'ring_plus'),
+                  const SizedBox(width: 16),
+                  Flexible(child: Text(_earlier ? 'Сховати проїхані' : 'Показати попередні', style: text16.copyWith(fontWeight: bold, color: dark))),
                 ]),
               ),
             ),

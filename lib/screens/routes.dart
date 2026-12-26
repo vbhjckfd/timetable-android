@@ -45,15 +45,15 @@ class _RoutesScreenState extends ScreenState<RoutesScreen> {
     return Material(
       color: Colors.white,
       child: Stack(children: [
-        ListView(padding: EdgeInsets.fromLTRB(12, MediaQuery.paddingOf(context).top + 76, 12, MediaQuery.viewInsetsOf(context).bottom + 32), children: [
+        ListView(padding: EdgeInsets.fromLTRB(12, MediaQuery.paddingOf(context).top + 80, 12, MediaQuery.viewInsetsOf(context).bottom + 32), children: [
           Material(
             color: fieldGrey,
             borderRadius: BorderRadius.circular(12),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 64),
               child: Row(children: [
-                const SizedBox(width: 65, child: Icon(Icons.search)),
-                Expanded(child: SearchInput(controller: _query, hint: 'Пошук маршруту', onChanged: (_) => setState(() {}))),
+                const SizedBox(width: 65, child: Center(child: AppIcon('find'))),
+                Expanded(child: SearchInput(controller: _query, hint: 'Пошук маршруту', hintColor: Colors.black, onChanged: (_) => setState(() {}))),
               ]),
             ),
           ),
@@ -89,7 +89,7 @@ class _RoutesScreenState extends ScreenState<RoutesScreen> {
       button: true,
       selected: on,
       child: Material(
-        color: on ? dark : buttonGrey,
+        color: on ? dark : filterGrey,
         borderRadius: BorderRadius.circular(20),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -102,10 +102,10 @@ class _RoutesScreenState extends ScreenState<RoutesScreen> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                for (final t in icons) Padding(padding: const EdgeInsets.only(right: 4), child: VehicleIcon(t, height: t == VehicleType.bus ? 24 : 32, color: ink)),
-                const SizedBox(width: 8),
-                Text(label, style: text16.copyWith(color: ink)),
-                const SizedBox(width: 4),
+                for (final t in icons) Padding(padding: const EdgeInsets.only(right: 4), child: VehicleIcon(t, width: t == VehicleType.bus ? 20 : 19, color: ink)),
+                SizedBox(width: buses ? 14 : 8),
+                Text(label, style: text16.copyWith(fontWeight: medium, color: ink)),
+                SizedBox(width: buses ? 7 : 1),
               ]),
             ),
           ),

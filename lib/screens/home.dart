@@ -1,4 +1,3 @@
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../map_view.dart';
@@ -44,10 +43,10 @@ class _HomeScreenState extends ScreenState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final cards = [
-      ('Куди їхати?', 'На зупинку', _icon('search'), () => app.nav.push('trip', const TripScreen())),
-      ('Поблизу', 'Транспорт і зупинки', _icon('near'), () => app.nav.push('nearby', const NearbyScreen())),
-      ('Маршрути', 'Перелік всіх', _icon('all_routes'), () => app.nav.push('routes', const RoutesScreen())),
-      ('Тимчасово', 'Зміни маршрутів', const _Alert(), () => app.nav.push('disruptions', const DisruptionsScreen())),
+      ('Куди їхати?', 'На зупинку', const AppIcon('search'), () => app.nav.push('trip', const TripScreen())),
+      ('Поблизу', 'Транспорт і зупинки', const AppIcon('near'), () => app.nav.push('nearby', const NearbyScreen())),
+      ('Маршрути', 'Перелік всіх', const AppIcon('all_routes'), () => app.nav.push('routes', const RoutesScreen())),
+      ('Тимчасово', 'Зміни маршрутів', const AppIcon('alert'), () => app.nav.push('disruptions', const DisruptionsScreen())),
     ];
     return Stack(children: [
       SavedMenu(
@@ -76,8 +75,6 @@ class _HomeScreenState extends ScreenState<HomeScreen> {
       ),
     ]);
   }
-
-  static Widget _icon(String name) => SvgPicture.asset('assets/icons/$name.svg', width: 50, height: 50);
 }
 
 class _Card extends StatelessWidget {
@@ -90,39 +87,33 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
-        child: Material(
-          color: Colors.white,
-          elevation: 3,
-          borderRadius: BorderRadius.circular(20),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: tracked(context, title, onTap),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 156, maxWidth: 156, minHeight: 130),
-              child: Stack(children: [
-                Padding(
-                  // Clear of the icon below, whatever the text size.
-                  padding: const EdgeInsets.fromLTRB(20, 12, 12, 44),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title, style: text18.copyWith(fontWeight: medium)),
-                    Text(subtitle, style: text16),
-                  ]),
-                ),
-                Positioned(right: 12, bottom: 12, child: icon),
-              ]),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 2))],
+          ),
+          child: Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: tracked(context, title, onTap),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 156, maxWidth: 156, minHeight: 130),
+                child: Stack(children: [
+                  Padding(
+                    // Clear of the icon below, whatever the text size.
+                    padding: const EdgeInsets.fromLTRB(20, 13, 12, 44),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(title, style: text18.copyWith(fontWeight: bold)),
+                      Text(subtitle, style: text16.copyWith(fontWeight: light)),
+                    ]),
+                  ),
+                  Positioned(right: 12, bottom: 12, child: icon),
+                ]),
+              ),
             ),
           ),
         ),
-      );
-}
-
-class _Alert extends StatelessWidget {
-  const _Alert();
-  @override
-  Widget build(BuildContext context) => Container(
-        width: 50,
-        height: 50,
-        decoration: const BoxDecoration(color: Color(0xFFFFCC00), shape: BoxShape.circle),
-        child: const Icon(Icons.priority_high_rounded, size: 34, color: Colors.black),
       );
 }

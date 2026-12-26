@@ -22,3 +22,7 @@ The APK lands in `build/app/outputs/flutter-apk/lad-<version>.apk`, with the ver
 ## Analytics
 
 Every tap that changes something, and every screen opened, goes through `track(event, params)` from `App.of(context)`. In `lib/main.dart` it only prints in debug builds; connect Firebase or another service there.
+
+## Font
+
+[Road UA](assets/fonts) © Andriy Konstantynov, [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/). The files are unmodified and must stay so.

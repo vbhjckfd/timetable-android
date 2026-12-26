@@ -91,12 +91,12 @@ class _RouteScreenState extends ScreenState<RouteScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 RouteTile.line(widget.line, changed: _changed),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 if (ends != null) Expanded(child: RouteEnds(ends.first.name, ends.last.name, directed: _direction != null)),
               ]),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 18),
               child: _DirectionPicker(_direction, (d) {
                 app.track('route_direction', {'direction': '${d ?? 'both'}'});
                 setState(() => _direction = d);
@@ -152,12 +152,12 @@ class _DirectionPicker extends StatelessWidget {
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(20),
         child: ColoredBox(
-          color: const Color(0xFFF0F0F0),
+          color: filterGrey,
           child: Row(children: [
             for (final (label, v, icon) in const [
-              ('Обидва', null, Icons.swap_vert),
-              ('Прямий', 0, Icons.arrow_downward),
-              ('Зворотний', 1, Icons.arrow_downward),
+              ('Обидва', null, 'both_ways'),
+              ('Прямий', 0, 'forward'),
+              ('Зворотний', 1, 'forward'),
             ])
               Expanded(
                 child: Semantics(
@@ -172,11 +172,10 @@ class _DirectionPicker extends StatelessWidget {
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
                             child: Row(children: [
-                              if (v == value) Icon(icon, color: Colors.white, size: 22),
-                              const SizedBox(width: 2),
-                              Text(label, style: text16.copyWith(fontWeight: medium, color: v == value ? Colors.white : Colors.black)),
+                              if (v == value) ...[AppIcon(icon), const SizedBox(width: 5)],
+                              Text(label, style: text16.copyWith(fontWeight: bold, color: v == value ? Colors.white : Colors.black)),
                             ]),
                           ),
                         ),

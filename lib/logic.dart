@@ -189,3 +189,20 @@ List<TripOption> sortOptions(List<TripOption> options) {
 }
 
 String vehicleLabel(VehicleType type, {required String id, String? plate}) => '${type.label} ${plate ?? id}';
+
+/// The smallest number the designer allows on the map.
+const minMapText = 7.0;
+
+/// How much smaller than designed the map's signs and lines are at [zoom]. The design draws a
+/// route 8 wide at zoom 17 and 5 wide at zoom 15; the floor is where a 16-high number reaches 7.
+double mapScale(double zoom) => (.625 + (zoom - 15) * .1875).clamp(minMapText / 16, 1.0);
+
+/// What fits a vehicle pin [size] wide: number size and icon width, null when only the number fits.
+({double font, double? icon}) vehicleTag(double size, int digits) {
+  const digit = .55; // Road UA digit width, in font sizes.
+  final room = size * .95;
+  final icon = size * 7 / 22;
+  final fit = min(1, room / (icon * 1.2 + digits * digit * size / 2));
+  if (size / 2 * fit >= minMapText) return (font: size / 2 * fit, icon: icon * fit);
+  return (font: max(minMapText, min(size / 2, room / (digits * digit))), icon: null);
+}

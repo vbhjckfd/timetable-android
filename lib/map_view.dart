@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 import 'package:material_ui/material_ui.dart';
 
+import 'logic.dart';
 import 'models.dart';
 import 'shell.dart';
 import 'widgets.dart';
@@ -138,6 +139,7 @@ class _OverlaysState extends State<_Overlays> {
   Widget build(BuildContext context) {
     final c = widget.content;
     final camera = MapCamera.of(context);
+    final scale = mapScale(camera.zoom);
     final around = c.stops == null && camera.zoom >= 15
         ? _all.where((s) => camera.visibleBounds.contains(s.loc))
         : const <Stop>[];
@@ -145,12 +147,12 @@ class _OverlaysState extends State<_Overlays> {
       child: Stack(children: [
         if (c.lines.isNotEmpty)
           PolylineLayer(polylines: [
-            for (final l in c.lines) Polyline(points: l.points, color: l.color, strokeWidth: 8),
+            for (final l in c.lines) Polyline(points: l.points, color: l.color, strokeWidth: 8 * scale),
           ]),
-        const _Here(),
+        _Here(scale),
         MarkerLayer(markers: [
           for (final s in around)
-            _badge(s, () => c.onStop?.call(s), const _StopDot()),
+            _badge(s, () => c.onStop?.call(s), _StopDot(scale), scale),
           for (final s in c.stops ?? const <MapStop>[])
             if (!s.selected && camera.zoom >= 13)
               Marker(
@@ -158,10 +160,10 @@ class _OverlaysState extends State<_Overlays> {
                 width: 28,
                 height: 28,
                 child: Transform.translate(
-                  offset: s.offset,
+                  offset: s.offset * scale,
                   child: GestureDetector(
                     onTap: tracked(context, 'map_stop ${s.stop.code}', () => c.onStop?.call(s.stop)),
-                    child: Center(child: _Ring(color: s.color)),
+                    child: Center(child: _Ring(scale, color: s.color)),
                   ),
                 ),
               ),
@@ -173,23 +175,23 @@ class _OverlaysState extends State<_Overlays> {
                 height: 48,
                 child: GestureDetector(
                   onTap: tracked(context, 'map_vehicle ${v.id}', () => c.onVehicle?.call(v)),
-                  child: Center(child: VehiclePin(line: line, bearing: v.bearing, size: 28)),
+                  child: Center(child: VehiclePin(line: line, bearing: v.bearing, size: max(2 * minMapText, 22 * scale))),
                 ),
               ),
           for (final s in c.stops ?? const <MapStop>[])
-            if (s.selected) _badge(s.stop, () => c.onStop?.call(s.stop), _Ring(color: s.color, centre: true), s.offset),
+            if (s.selected) _badge(s.stop, () => c.onStop?.call(s.stop), _Ring(scale, color: s.color, centre: true), scale, selected: s),
         ]),
       ]),
     );
   }
 
   /// The number sits above the stop and [dot] marks the exact spot.
-  Marker _badge(Stop s, VoidCallback onTap, Widget dot, [Offset offset = Offset.zero]) => Marker(
+  Marker _badge(Stop s, VoidCallback onTap, Widget dot, double scale, {MapStop? selected}) => Marker(
         point: s.loc,
         width: 56,
         height: 84,
         child: Transform.translate(
-          offset: offset,
+          offset: (selected?.offset ?? Offset.zero) * scale,
           child: Semantics(
             button: true,
             label: 'Зупинка ${s.code}, ${s.name}',
@@ -197,7 +199,8 @@ class _OverlaysState extends State<_Overlays> {
             child: GestureDetector(
               onTap: tracked(context, 'map_stop ${s.code}', onTap),
               child: Stack(alignment: Alignment.center, children: [
-                Positioned(top: 8, child: StopBadge(s.code)),
+                // The badge ends 8 above the stop.
+                Positioned(bottom: 42 + 8 * scale, child: StopBadge(s.code, fontSize: selected == null ? 14 : 16, scale: scale)),
                 dot,
               ]),
             ),
@@ -207,29 +210,36 @@ class _OverlaysState extends State<_Overlays> {
 }
 
 class _StopDot extends StatelessWidget {
-  const _StopDot();
+  const _StopDot(this.scale);
+  final double scale;
   @override
   Widget build(BuildContext context) =>
-      Container(width: 8, height: 8, decoration: const BoxDecoration(color: Colors.black, shape: BoxShape.circle));
+      Container(width: 8 * scale, height: 8 * scale, decoration: const BoxDecoration(color: Colors.black, shape: BoxShape.circle));
 }
 
 class _Ring extends StatelessWidget {
-  const _Ring({required this.color, this.centre = false});
+  const _Ring(this.scale, {required this.color, this.centre = false});
+  final double scale;
   final Color color;
   final bool centre;
 
   @override
   Widget build(BuildContext context) => Container(
-        width: 16,
-        height: 16,
+        width: 16 * scale,
+        height: 16 * scale,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: color, width: 2)),
-        child: centre ? const _StopDot() : null,
+        decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: color, width: 2 * scale)),
+        child: centre ? _StopDot(scale) : null,
       );
 }
 
 class _Here extends StatelessWidget {
-  const _Here();
+  const _Here(this.scale);
+  final double scale;
+
+  /// Shrinks less than the rest: this dot is what people look for first.
+  double get _size => max(.7, scale);
+
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
         valueListenable: App.of(context).here,
@@ -237,8 +247,8 @@ class _Here extends StatelessWidget {
           if (here != null)
             Marker(
               point: here,
-              width: 60,
-              height: 60,
+              width: 50 * _size,
+              height: 50 * _size,
               child: IgnorePointer(
                 child: Container(
                   alignment: Alignment.center,
@@ -246,7 +256,7 @@ class _Here extends StatelessWidget {
                     shape: BoxShape.circle,
                     gradient: RadialGradient(colors: [Color(0xCC4286F5), Color(0x004286F5)]),
                   ),
-                  child: const HereDot(size: 18),
+                  child: HereDot(size: 15 * _size, border: 1, color: const Color(0xFF3988FF)),
                 ),
               ),
             ),
@@ -256,17 +266,19 @@ class _Here extends StatelessWidget {
 
 /// Teardrop whose nose follows [bearing] while the icon and number stay upright.
 class VehiclePin extends StatelessWidget {
-  const VehiclePin({required this.line, required this.bearing, this.size = 24, super.key});
+  const VehiclePin({required this.line, required this.bearing, this.size = 22, super.key});
   final Line line;
   final double bearing;
+
+  /// Diameter of the round part.
   final double size;
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
-        dimension: size * 4 / 3,
+        dimension: size * 38 / 22,
         child: CustomPaint(
           painter: _PinPainter(line.color, bearing * pi / 180, size / 2),
-          child: Center(child: VehicleTag(line: line, height: size * .42)),
+          child: Center(child: VehicleTag(line: line, size: size)),
         ),
       );
 }
@@ -282,22 +294,24 @@ class _PinPainter extends CustomPainter {
     canvas
       ..translate(size.width / 2, size.height / 2)
       ..rotate(angle);
-    // Two tangents from the nose to the circle, then round the back.
-    const half = 50 * pi / 180;
+    // The designed outline, whose round part has a radius of 11.
+    final s = r / 11;
+    canvas.scale(s);
     final path = Path()
-      ..moveTo(0, -r * 4 / 3 * 1.1)
-      ..lineTo(r * sin(half), -r * cos(half))
-      ..arcTo(Rect.fromCircle(center: Offset.zero, radius: r), half - pi / 2, 2 * pi - 2 * half, false)
+      ..moveTo(0, -18)
+      ..cubicTo(1.5, -16, 4.54, -10.26, 6.33, -9)
+      ..arcToPoint(const Offset(-6.33, -9), radius: const Radius.circular(11), largeArc: true)
+      ..cubicTo(-4.54, -10.26, -1.5, -16, 0, -18)
       ..close();
     canvas
-      ..drawPath(path, Paint()..color = color)
       ..drawPath(
           path,
           Paint()
             ..color = Colors.white
             ..style = PaintingStyle.stroke
             ..strokeJoin = StrokeJoin.round
-            ..strokeWidth = 1.5);
+            ..strokeWidth = 2)
+      ..drawPath(path, Paint()..color = color);
   }
 
   @override
