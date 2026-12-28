@@ -19,6 +19,7 @@ class MapContent {
   const MapContent({
     this.lines = const [],
     this.stops,
+    this.numbered = const {},
     this.vehicles = const [],
     this.fit = const [],
     this.fitKey,
@@ -31,6 +32,9 @@ class MapContent {
 
   /// Null shows every stop around, numbered.
   final List<MapStop>? stops;
+
+  /// Codes of the stops around that stay numbered on any zoom, above the others.
+  final Set<int> numbered;
   final List<LiveVehicle> vehicles;
 
   /// The camera moves to [fit] whenever [fitKey] changes, never on a plain data refresh.
@@ -140,9 +144,13 @@ class _OverlaysState extends State<_Overlays> {
     final c = widget.content;
     final camera = MapCamera.of(context);
     final scale = mapScale(camera.zoom);
-    final around = c.stops == null && camera.zoom >= 15
-        ? _all.where((s) => camera.visibleBounds.contains(s.loc))
+    // Room for signs that outgrow their designed size.
+    final grown = max(1.0, scale);
+    final pin = max(2 * minMapText, 22 * scale);
+    final around = c.stops == null
+        ? _all.where((s) => (camera.zoom >= 15 || c.numbered.contains(s.code)) && camera.visibleBounds.contains(s.loc))
         : const <Stop>[];
+    final (onTop, below) = (around.where((s) => c.numbered.contains(s.code)), around.where((s) => !c.numbered.contains(s.code)));
     return MobileLayerTransformer(
       child: Stack(children: [
         if (c.lines.isNotEmpty)
@@ -151,14 +159,14 @@ class _OverlaysState extends State<_Overlays> {
           ]),
         _Here(scale),
         MarkerLayer(markers: [
-          for (final s in around)
+          for (final s in below.followedBy(onTop))
             _badge(s, () => c.onStop?.call(s), _StopDot(scale), scale),
           for (final s in c.stops ?? const <MapStop>[])
             if (!s.selected && camera.zoom >= 13)
               Marker(
                 point: s.stop.loc,
-                width: 28,
-                height: 28,
+                width: 28 * grown,
+                height: 28 * grown,
                 child: Transform.translate(
                   offset: s.offset * scale,
                   child: GestureDetector(
@@ -171,11 +179,11 @@ class _OverlaysState extends State<_Overlays> {
             if (v.line case final line?)
               Marker(
                 point: v.loc,
-                width: 48,
-                height: 48,
+                width: 48 * grown,
+                height: 48 * grown,
                 child: GestureDetector(
                   onTap: tracked(context, 'map_vehicle ${v.id}', () => c.onVehicle?.call(v)),
-                  child: Center(child: VehiclePin(line: line, bearing: v.bearing, size: max(2 * minMapText, 22 * scale))),
+                  child: Center(child: VehiclePin(line: line, bearing: v.bearing, size: pin)),
                 ),
               ),
           for (final s in c.stops ?? const <MapStop>[])
@@ -188,8 +196,8 @@ class _OverlaysState extends State<_Overlays> {
   /// The number sits above the stop and [dot] marks the exact spot.
   Marker _badge(Stop s, VoidCallback onTap, Widget dot, double scale, {MapStop? selected}) => Marker(
         point: s.loc,
-        width: 56,
-        height: 84,
+        width: 56 * max(1, scale),
+        height: 84 * max(1, scale),
         child: Transform.translate(
           offset: (selected?.offset ?? Offset.zero) * scale,
           child: Semantics(
@@ -200,7 +208,7 @@ class _OverlaysState extends State<_Overlays> {
               onTap: tracked(context, 'map_stop ${s.code}', onTap),
               child: Stack(alignment: Alignment.center, children: [
                 // The badge ends 8 above the stop.
-                Positioned(bottom: 42 + 8 * scale, child: StopBadge(s.code, fontSize: selected == null ? 14 : 16, scale: scale)),
+                Positioned(bottom: 42 * max(1, scale) + 8 * scale, child: StopBadge(s.code, fontSize: selected == null ? 14 : 16, scale: scale)),
                 dot,
               ]),
             ),

@@ -125,6 +125,7 @@ class RouteGlyph extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tram = line.type == VehicleType.tram;
+    final digits = size * .717;
     final side = tram ? size / sqrt2 * 1.1 : size * (line.type == VehicleType.bus ? 1 : .886);
     return Semantics(
       label: '${line.type.label} ${routeNumber(line.name)}',
@@ -147,12 +148,17 @@ class RouteGlyph extends StatelessWidget {
             width: size * .72,
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Padding(
-                // Road UA sits high in its line; this centres the digits.
-                padding: EdgeInsets.only(top: size * .19),
-                child: Text(routeNumber(line.name),
-                    textScaler: TextScaler.noScaling,
-                    style: TextStyle(fontSize: size * .717, letterSpacing: 0, height: 1, fontWeight: bold, color: line.textColor)),
+              child: SizedBox(
+                height: digits,
+                // Road UA digits are .7 high. Placed by their baseline, they are centred on every
+                // platform; line metrics differ between them.
+                child: Baseline(
+                  baseline: digits * (.5 + .7 / 2),
+                  baselineType: TextBaseline.alphabetic,
+                  child: Text(routeNumber(line.name),
+                      textScaler: TextScaler.noScaling,
+                      style: TextStyle(fontSize: digits, letterSpacing: 0, height: 1, fontWeight: bold, color: line.textColor)),
+                ),
               ),
             ),
           ),
@@ -420,30 +426,33 @@ class ArrivalRow extends StatelessWidget {
   final VoidCallback onView;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          leading,
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              // One line is centred on the 44-high route sign; more lines start at its top.
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: _besideSign(Alignment.centerLeft, Text(title, style: text18))),
-                const SizedBox(width: 8),
-                _besideSign(
-                  Alignment.centerRight,
-                  Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Text(time, style: const TextStyle(fontSize: 20, letterSpacing: 0, height: 1.28, fontWeight: medium)),
-                    if (later != null) Text(later!, style: text14),
-                  ]),
-                ),
+  Widget build(BuildContext context) => InkWell(
+        onTap: tracked(context, 'arrival $title', onView),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            leading,
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                // One line is centred on the 44-high route sign; more lines start at its top.
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(child: _besideSign(Alignment.centerLeft, Text(title, style: text18))),
+                  const SizedBox(width: 8),
+                  _besideSign(
+                    Alignment.centerRight,
+                    Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      Text(time, style: const TextStyle(fontSize: 20, letterSpacing: 0, height: 1.28, fontWeight: medium)),
+                      if (later != null) Text(later!, style: text14),
+                    ]),
+                  ),
+                ]),
+                ?note,
+                ViewRouteButton(onTap: onView),
               ]),
-              ?note,
-              ViewRouteButton(onTap: onView),
-            ]),
-          ),
-        ]),
+            ),
+          ]),
+        ),
       );
 }
 

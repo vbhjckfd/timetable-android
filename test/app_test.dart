@@ -1,10 +1,15 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lad/api.dart';
 import 'package:lad/main.dart';
+import 'package:lad/map_view.dart';
+import 'package:lad/models.dart';
 import 'package:lad/store.dart';
 import 'package:lad/widgets.dart';
 import 'package:latlong2/latlong.dart';
@@ -18,6 +23,7 @@ void main() {
   late List<String> events;
   late Store store;
   late bool offline;
+  late bool latestFirst;
   var trip = 'trip_near';
 
   // Fixtures were recorded at different minutes; this is the clock the arrivals belong to.
@@ -36,7 +42,11 @@ void main() {
       _ when path.startsWith('/vehicle') => 'vehicle',
       _ => 'timetable_487',
     };
-    return http.Response.bytes(File('test/fixtures/$file.json').readAsBytesSync(), 200, headers: date);
+    final bytes = File('test/fixtures/$file.json').readAsBytesSync();
+    if (latestFirst && file == 'timetable_487') {
+      return http.Response.bytes(utf8.encode(jsonEncode((jsonDecode(utf8.decode(bytes)) as List).reversed.toList())), 200, headers: date);
+    }
+    return http.Response.bytes(bytes, 200, headers: date);
   }
 
   Future<void> open(WidgetTester tester, {LatLng? here = const LatLng(49.8325, 24.0115)}) async {
@@ -48,6 +58,7 @@ void main() {
     asked = [];
     events = [];
     offline = false;
+    latestFirst = false;
     await tester.pumpWidget(LadApp(
       api: Api(MockClient((r) async {
         asked.add(r.url);
@@ -88,6 +99,88 @@ void main() {
       'screen_view stop',
     ]);
     await close(tester);
+  });
+
+  testWidgets('the nearby list keeps to the lower half and the map shows the stops in view', (tester) async {
+    await open(tester);
+    await tap(tester, find.text('Поблизу'));
+    final screen = tester.getSize(find.byType(LadApp));
+
+    List<int> mapped() => [
+          for (final e in find.descendant(of: find.byType(MapView), matching: find.byType(StopBadge)).evaluate())
+            if (tester.getCenter(find.byWidget(e.widget)) case final at when at.dy > 0 && at.dy < screen.height / 2 && at.dx > 0 && at.dx < screen.width)
+              (e.widget as StopBadge).code,
+        ];
+    List<int> listed() => [
+          for (final e in find.descendant(of: find.byType(ListView), matching: find.byType(StopBadge)).evaluate())
+            if (tester.getCenter(find.byWidget(e.widget)) case final at when at.dy > screen.height / 2 && at.dy < screen.height)
+              (e.widget as StopBadge).code,
+        ];
+
+    final first = listed();
+    expect(first, isNotEmpty);
+    expect(mapped(), containsAll(first));
+
+    await tester.drag(find.byType(ListView), const Offset(0, -1500));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byType(ListView)).dy, greaterThanOrEqualTo(screen.height / 2 - 1));
+    final later = listed();
+    expect(later, isNotEmpty);
+    expect(later, isNot(first));
+    expect(mapped(), containsAll(later));
+    await close(tester);
+  });
+
+  testWidgets('a tap anywhere on an arrival opens its route', (tester) async {
+    await open(tester);
+    for (final part in [find.byType(RouteGlyph), find.text('Галицьке перехрестя'), find.textContaining(' хв')]) {
+      await tap(tester, find.text('Поблизу'));
+      await tap(tester, icon('chevron_right').first);
+      events.clear();
+      await tap(tester, find.descendant(of: find.byType(ArrivalRow), matching: part).first);
+      expect(events, contains('screen_view vehicle'));
+      await tap(tester, icon('chevron_left').last);
+      await tap(tester, icon('chevron_left').last);
+      await tap(tester, icon('chevron_left').last);
+    }
+    await close(tester);
+  });
+
+  testWidgets('the route buttons of a stop go by number, not by time', (tester) async {
+    await open(tester);
+    latestFirst = true;
+    await tap(tester, find.text('Поблизу'));
+    await tap(tester, icon('chevron_right').first);
+    final numbers = [for (final t in tester.widgetList<RouteTile>(find.byType(RouteTile)).skip(1)) int.parse(t.label)];
+    expect(numbers.length, greaterThan(1));
+    expect(numbers, [...numbers]..sort());
+    await close(tester);
+  });
+
+  testWidgets('digits sit in the middle of a route sign', (tester) async {
+    await (FontLoader('RoadUA')..addFont(rootBundle.load('assets/fonts/RoadUA-Bold.otf'))).load();
+    for (final (name, size) in [('А41', 44.0), ('А09', 36.0), ('А48', 36.0)]) {
+      final key = GlobalKey();
+      await tester.pumpWidget(Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: RepaintBoundary(
+              key: key,
+              child: DefaultTextStyle(
+                  style: const TextStyle(fontFamily: 'RoadUA'), child: RouteGlyph(Line(name, VehicleType.bus, '#000000', '#FFFFFF'), size: size))),
+        ),
+      ));
+      final (top, bottom) = (await tester.runAsync(() async {
+        final image = await (key.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage(pixelRatio: 4);
+        final rgba = (await image.toByteData())!;
+        final rows = [
+          for (var y = 0; y < image.height; y++)
+            if ([for (var x = 0; x < image.width; x++) rgba.getUint8((y * image.width + x) * 4)].any((red) => red > 128)) y / 4,
+        ];
+        return (rows.first, rows.last + .25);
+      }))!;
+      expect((top + bottom) / 2, closeTo(size / 2, .6), reason: name);
+    }
   });
 
   testWidgets('a stop filter keeps one route and tapping it again shows all', (tester) async {

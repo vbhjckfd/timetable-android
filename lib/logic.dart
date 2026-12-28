@@ -62,19 +62,22 @@ List<Stop> searchStops(Iterable<Stop> stops, String query) {
   return [for (final f in found) f.$3];
 }
 
+int _number(Line l) => int.tryParse(RegExp(r'\d+').stringMatch(l.name) ?? '') ?? 0;
+
+int byNumber(Line a, Line b) => _number(a) != _number(b)
+    ? _number(a) - _number(b)
+    : a.type != b.type
+        ? a.type.index - b.type.index
+        : a.name.compareTo(b.name);
+
 /// Trams, then trolleybuses, then buses. [buses] narrows to one half; null keeps everything.
 List<Line> searchRoutes(List<Line> routes, String query, {bool? buses}) {
   final q = _fold(query).replaceFirst(RegExp(r'^[^\d]+'), '').replaceFirst(RegExp('^0+'), '');
-  int number(Line l) => int.tryParse(RegExp(r'\d+').stringMatch(l.name) ?? '') ?? 0;
   return routes
       .where((r) => buses == null || (r.type == VehicleType.bus) == buses)
       .where((r) => q.isEmpty || routeNumber(r.name).toLowerCase() == q || (q.length > 1 && routeNumber(r.name).startsWith(q)))
       .toList()
-    ..sort((a, b) => a.type != b.type
-        ? a.type.index - b.type.index
-        : number(a) != number(b)
-            ? number(a) - number(b)
-            : a.name.compareTo(b.name));
+    ..sort((a, b) => a.type != b.type ? a.type.index - b.type.index : byNumber(a, b));
 }
 
 typedef StopRow = ({Stop stop, int? onlyDirection});
@@ -193,14 +196,17 @@ String vehicleLabel(VehicleType type, {required String id, String? plate}) => '$
 /// The smallest number the designer allows on the map.
 const minMapText = 7.0;
 
-/// How much smaller than designed the map's signs and lines are at [zoom]. The design draws a
-/// route 8 wide at zoom 17 and 5 wide at zoom 15; the floor is where a 16-high number reaches 7.
-double mapScale(double zoom) => (.625 + (zoom - 15) * .1875).clamp(minMapText / 16, 1.0);
+/// Size of the map's signs and lines at [zoom], relative to the design. It draws a route 8 wide
+/// at zoom 17 and 5 wide at zoom 15; the floor is where a 16-high number reaches 7. Closer than
+/// 17 they double every two zoom levels, half as fast as the streets, so they never cover them.
+double mapScale(double zoom) =>
+    zoom > 17 ? pow(2, (zoom - 17) / 2).toDouble() : max(minMapText / 16, .625 + (zoom - 15) * .1875);
 
 /// What fits a vehicle pin [size] wide: number size and icon width, null when only the number fits.
 ({double font, double? icon}) vehicleTag(double size, int digits) {
   const digit = .55; // Road UA digit width, in font sizes.
-  final room = size * .95;
+  // Keeps the corners of the icon and number off the round outline.
+  final room = size * .75;
   final icon = size * 7 / 22;
   final fit = min(1, room / (icon * 1.2 + digits * digit * size / 2));
   if (size / 2 * fit >= minMapText) return (font: size / 2 * fit, icon: icon * fit);

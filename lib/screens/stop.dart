@@ -46,7 +46,8 @@ class _StopScreenState extends ScreenState<StopScreen> {
     }
   }
 
-  List<Line> get _lines => {for (final a in _arrivals ?? const <Arrival>[]) a.line.name: a.line}.values.toList();
+  List<Line> get _lines =>
+      {for (final a in _arrivals ?? const <Arrival>[]) a.line.name: a.line}.values.toList()..sort(byNumber);
   Iterable<Arrival> get _shown => (_arrivals ?? const []).where((a) => _filter == null || a.line.name == _filter);
 
   List<LiveVehicle> get _live {

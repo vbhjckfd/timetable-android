@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,6 +19,11 @@ class NearbyScreen extends StatefulWidget {
 class _NearbyScreenState extends ScreenState<NearbyScreen> {
   List<Stop>? _stops;
   List<LiveVehicle> _vehicles = const [];
+  final _list = GlobalKey();
+  final _cards = <int, GlobalKey>{};
+
+  /// Stops whose cards are in view: the ones the map has to show.
+  List<Stop> _inView = const [];
 
   LatLng get _here => app.here.value ?? lvivCentre;
 
@@ -33,14 +39,31 @@ class _NearbyScreenState extends ScreenState<NearbyScreen> {
     _vehicles = await app.api.vehiclesNear(here);
   }
 
+  /// Runs once scrolling stops and whenever cards change height, after layout.
+  void _look() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final list = _list.currentContext?.findRenderObject() as RenderBox?;
+        if (!mounted || list == null) return;
+        final view = list.localToGlobal(Offset.zero) & list.size;
+        bool shown(Stop s) {
+          final card = _cards[s.code]?.currentContext?.findRenderObject() as RenderBox?;
+          if (card == null) return false;
+          final part = view.intersect(card.localToGlobal(Offset.zero) & card.size);
+          return part.width > 0 && part.height >= 48; // Enough to read the stop's name.
+        }
+
+        final seen = [...?_stops?.where(shown)];
+        if (seen.isNotEmpty && !listEquals(seen, _inView)) setState(() => _inView = seen);
+      });
+
   double get _sheet => MediaQuery.sizeOf(context).height * .5;
 
   @override
   MapContent get map => MapContent(
         vehicles: _vehicles,
         covered: _sheet,
-        fit: [_here, ...?_stops?.take(4).map((s) => s.loc)],
-        fitKey: _stops == null ? null : ('nearby', identityHashCode(this)),
+        fit: [_here, for (final s in _inView) s.loc],
+        numbered: {for (final s in _inView) s.code},
+        fitKey: _inView.isEmpty ? null : ('nearby', identityHashCode(this), _inView.map((s) => s.code).join(' ')),
         onStop: _open,
         onVehicle: (v) => app.nav.push('vehicle', VehicleScreen(line: v.line!, direction: v.direction ?? 0, vehicleId: v.id)),
       );
@@ -51,26 +74,33 @@ class _NearbyScreenState extends ScreenState<NearbyScreen> {
   Widget build(BuildContext context) {
     final stops = _stops;
     return Stack(children: [
-      DraggableScrollableSheet(
-        initialChildSize: .5,
-        minChildSize: .25,
-        maxChildSize: .88,
-        builder: (context, scroll) => ListView.builder(
-          controller: scroll,
-          padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-          itemCount: stops == null || stops.isEmpty ? 1 : stops.length + (app.here.value == null ? 1 : 0),
-          itemBuilder: (_, i) {
-            if (stops == null) return _box(LoadingOr(failed: failed, onRetry: reload));
-            if (stops.isEmpty) return _box(const Padding(padding: EdgeInsets.all(24), child: Text('Поруч немає зупинок', style: text16)));
-            if (app.here.value == null) {
-              if (i == 0) {
-                return _box(const Padding(
-                    padding: EdgeInsets.all(16), child: Text('Не знаємо, де ви. Показуємо зупинки в центрі міста.', style: text16)));
-              }
-              i--;
-            }
-            return _box(_StopCard(stops[i], key: ValueKey(stops[i].code), onOpen: () => _open(stops[i])));
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        height: _sheet,
+        child: NotificationListener<Notification>(
+          onNotification: (n) {
+            if (n is ScrollEndNotification || n is ScrollMetricsNotification) _look();
+            return false;
           },
+          child: ListView.builder(
+            key: _list,
+            padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+            itemCount: stops == null || stops.isEmpty ? 1 : stops.length + (app.here.value == null ? 1 : 0),
+            itemBuilder: (_, i) {
+              if (stops == null) return _box(LoadingOr(failed: failed, onRetry: reload));
+              if (stops.isEmpty) return _box(const Padding(padding: EdgeInsets.all(24), child: Text('Поруч немає зупинок', style: text16)));
+              if (app.here.value == null) {
+                if (i == 0) {
+                  return _box(const Padding(
+                      padding: EdgeInsets.all(16), child: Text('Не знаємо, де ви. Показуємо зупинки в центрі міста.', style: text16)));
+                }
+                i--;
+              }
+              return _box(_StopCard(stops[i], key: _cards.putIfAbsent(stops[i].code, GlobalKey.new), onOpen: () => _open(stops[i])));
+            },
+          ),
         ),
       ),
       const BackCircle(),
